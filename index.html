@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kikosi Kazi UVCCM CIVE</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--g:#15803d;--g2:#166534;--gl:#dcfce7;--bg:#f3f7f4;--card:#fff;--tx:#14211a;--mu:#5b6b62;--bd:#d6e2da;--red:#b91c1c;--am:#b45309}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1713;--card:#17231c;--tx:#e8f2ec;--mu:#9bb0a3;--bd:#2a3a30;--gl:#14532d}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);line-height:1.45}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{background:linear-gradient(135deg,var(--g2),var(--g));color:#fff;text-align:center;padding:24px 16px 28px}
+.logo{width:104px;height:104px;border-radius:50%;background:#fff;display:block;margin:0 auto 12px;box-shadow:0 4px 14px rgba(0,0,0,.3);object-fit:cover}
+.top h1{margin:0;font-size:clamp(1.5rem,5vw,2.4rem);letter-spacing:.04em;text-transform:uppercase}
+.top p{margin:8px auto 0;max-width:720px;font-size:.98rem;opacity:.95}
+.wrap{max-width:1200px;margin:0 auto;padding:16px}
+.banner{background:#fef3c7;color:#78350f;border-radius:10px;padding:10px 14px;margin:0 auto 14px;max-width:720px;text-align:center}
+.summary{text-align:center;color:var(--mu);margin:0 0 14px;font-size:.92rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ch{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
+.ch .nm{font-weight:700;font-size:1.02rem}
+.ch .pg{color:var(--mu);font-size:.8rem}
+.badge{flex:none;font-weight:700;font-size:.85rem;padding:4px 10px;border-radius:999px;background:#fef3c7;color:var(--am);white-space:nowrap}
+.badge.done{background:var(--gl);color:var(--g2)}
+@media (prefers-color-scheme:dark){.badge{background:#451a03;color:#fcd34d}.badge.done{color:#bbf7d0}}
+.bar{height:6px;background:var(--bd);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--am);transition:width .3s}
+.bar.done i{background:var(--g)}
+.slot{border:1px dashed var(--bd);border-radius:10px;padding:10px;display:grid;gap:6px}
+.slot.saved{border-style:solid;background:var(--gl);border-color:transparent}
+.slot h4{margin:0;font-size:.78rem;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.f input{width:100%;padding:8px 9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;font-size:.9rem}
+.f input.w{grid-column:1/-1}
+.f input:focus{outline:2px solid var(--g)}
+.f input.bad{border-color:var(--red)}
+.info b{display:block}
+.info span{color:var(--mu);font-size:.86rem}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;font-size:.85rem;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;background:var(--bd);color:var(--tx)}
+button.pri{background:var(--g);color:#fff}
+button.dng{background:#fee2e2;color:var(--red)}
+button.dng.ask{background:var(--red);color:#fff}
+button.add{background:var(--g);color:#fff;font-weight:700;padding:10px;width:100%}
+button:disabled{opacity:.5;cursor:not-allowed}
+.err{color:var(--red);font-size:.8rem;min-height:1em}
+.foot{text-align:center;color:var(--mu);font-size:.8rem;margin:20px 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="logo.png" alt="Nembo ya UVCCM">
+  <h1>Kikosi Kazi UVCCM CIVE</h1>
+  <p>Jaza taarifa za washiriki chini ya kila jina lako lililopo hapa chini: jina kamili, namba ya simu, course anayosoma na block anayoishi. Hakuna kikomo cha idadi: bonyeza kitufe cha kijani kuongeza mshiriki mwingine.</p>
+</header>
+
+<div class="wrap">
+  <div class="banner" id="banner" hidden></div>
+  <p class="summary" id="summary">Inapakia...</p>
+  <main class="grid" id="grid"></main>
+  <p class="foot">Taarifa zinahifadhiwa kwenye hifadhidata ya pamoja na zinaonekana kwa wote wanaofungua ukurasa huu.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+const PEOPLE=[
+["Fadhila Habibu"],["Heri Wambo"],["Anatory Moses"],["Geofrey Boyo"],["Gidamasauda Thomas"],
+["Otieno Daud"],["Mosses Daniel"],["Yohana Mollel"],["Hafsa Hemed"],["Mecktilda Katundu"],["Yusufu Athuman"]
+];
+
+const cfg=window.APP_CONFIG||{};
+const configured=cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&!/WEKA_/.test(cfg.SUPABASE_URL+cfg.SUPABASE_ANON_KEY);
+let sb=null;
+if(configured&&window.supabase){sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY)}
+
+const saved=PEOPLE.map(()=>[]);     // zilizohifadhiwa kwenye hifadhidata
+const drafts=PEOPLE.map(()=>[]);    // nafasi tupu au zinazojazwa (kwenye ukurasa tu)
+const editing={};                   // id -> nakala ya kuhariri
+let loaded=false;
+
+const isClosed=()=>false;
+const blank=()=>({n:"",p:"",c:"",b:""});
+const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const done=i=>saved[i].length;
+
+function banner(msg){const b=document.getElementById("banner");b.textContent=msg||"";b.hidden=!msg}
+
+function validate(o){
+  const bad=[];
+  ["n","p","c","b"].forEach(k=>{if(!String(o[k]).trim())bad.push(k)});
+  const digits=String(o.p).replace(/\D/g,"");
+  const phoneBad=!bad.includes("p")&&(digits.length<9||digits.length>15);
+  return {bad,phoneBad};
+}
+
+function form(o,label,onSave,onCancel,i){
+  const closed=isClosed();
+  const f=el("div","f"),err=el("div","err");
+  const mk=(key,ph,cls)=>{
+    const inp=el("input",cls);inp.placeholder=ph;inp.value=o[key];inp.disabled=closed;
+    inp.setAttribute("aria-label",ph);
+    if(key==="p")inp.inputMode="tel";
+    inp.oninput=()=>{o[key]=inp.value;inp.classList.remove("bad");err.textContent=""};
+    return inp;
+  };
+  const ins={n:mk("n","Jina kamili","w"),p:mk("p","Namba ya simu"),c:mk("c","Course"),b:mk("b","Block anayoishi","w")};
+  f.append(ins.n,ins.p,ins.c,ins.b);
+  const acts=el("div","acts");
+  const sv=el("button","pri",label);sv.disabled=closed;
+  sv.onclick=async()=>{
+    if(isClosed())return refreshAll();
+    const {bad,phoneBad}=validate(o);
+    if(bad.length||phoneBad){
+      bad.forEach(k=>ins[k].classList.add("bad"));
+      if(phoneBad)ins.p.classList.add("bad");
+      err.textContent=bad.length?"Jaza sehemu zote nne.":"Namba ya simu si sahihi.";
+      return;
+    }
+    sv.disabled=true;sv.textContent="Inahifadhi...";
+    const msg=await onSave();
+    if(msg){err.textContent=msg;sv.disabled=false;sv.textContent=label}
+  };
+  acts.appendChild(sv);
+  if(onCancel){const c=el("button",null,"Ghairi");c.onclick=onCancel;acts.appendChild(c)}
+  return [f,err,acts];
+}
+
+const row=o=>({person_id:o.pid,name:o.n.trim(),phone:o.p.trim(),course:o.c.trim(),block:o.b.trim()});
+
+function slotSaved(i,e,k){
+  const closed=isClosed();
+  const s=el("div","slot saved");
+  s.appendChild(el("h4",null,"Mshiriki "+(k+1)));
+  if(editing[e.id]){
+    const o=editing[e.id];
+    s.append(...form(o,"Hifadhi mabadiliko",async()=>{
+      const {data,error}=await sb.from("entries").update({name:o.n.trim(),phone:o.p.trim(),course:o.c.trim(),block:o.b.trim()}).eq("id",e.id).select();
+      if(error||!data||!data.length)return "Imeshindikana, jaribu tena.";
+      delete editing[e.id];await reload();return "";
+    },()=>{delete editing[e.id];draw(i,true)},i));
+    return s;
+  }
+  const info=el("div","info");
+  info.appendChild(el("b",null,e.name));
+  info.appendChild(el("span",null,"Simu: "+e.phone+" · Course: "+e.course+" · Block: "+e.block));
+  const acts=el("div","acts");
+  const ed=el("button",null,"Hariri");ed.disabled=closed;
+  ed.onclick=()=>{if(isClosed())return refreshAll();editing[e.id]={n:e.name,p:e.phone,c:e.course,b:e.block};draw(i,true)};
+  const del=el("button","dng","Futa");del.disabled=closed;
+  let t=null;
+  del.onclick=async()=>{
+    if(isClosed())return refreshAll();
+    if(!del.classList.contains("ask")){
+      del.classList.add("ask");del.textContent="Hakika? Bonyeza tena";
+      t=setTimeout(()=>{del.classList.remove("ask");del.textContent="Futa"},3000);return;
+    }
+    clearTimeout(t);del.disabled=true;
+    const {data,error}=await sb.from("entries").delete().eq("id",e.id).select();
+    if(error||!data||!data.length){del.disabled=false;banner("Imeshindikana kufuta.");return}
+    banner("");await reload();
+  };
+  acts.append(ed,del);
+  s.append(info,acts);
+  return s;
+}
+
+function slotDraft(i,d,k){
+  const s=el("div","slot");
+  s.appendChild(el("h4",null,"Mshiriki "+(k+1)));
+  const extra=saved[i].length+drafts[i].length>1;
+  s.append(...form(d,"Hifadhi",async()=>{
+    const {error}=await sb.from("entries").insert(row({pid:i+1,...d}));
+    if(error)return "Imeshindikana kuhifadhi, jaribu tena.";
+    drafts[i]=drafts[i].filter(x=>x!==d);
+    await reload();return "";
+  },extra?()=>{drafts[i]=drafts[i].filter(x=>x!==d);draw(i,true)}:null,i));
+  return s;
+}
+
+function card(i){
+  while(saved[i].length+drafts[i].length<1)drafts[i].push(blank());
+  const name=PEOPLE[i][0],d=done(i);
+  const c=el("section","card");c.id="card-"+i;
+  const h=el("div","ch"),l=el("div");
+  l.appendChild(el("div","nm",(i+1)+". "+name));
+  h.append(l,el("span","badge"+(d>0?" done":""),d+(d===1?" mshiriki":" washiriki")));
+  c.appendChild(h);
+  let k=0;
+  saved[i].forEach(e=>c.appendChild(slotSaved(i,e,k++)));
+  drafts[i].forEach(dr=>c.appendChild(slotDraft(i,dr,k++)));
+  const add=el("button","add","+ Ongeza mshiriki mwingine");
+  add.disabled=!sb;
+  add.onclick=()=>{drafts[i].push(blank());draw(i,true)};
+  c.appendChild(add);
+  return c;
+}
+
+const dirty=new Set();
+function draw(i,force){
+  const old=document.getElementById("card-"+i);
+  const a=document.activeElement;
+  if(!force&&old&&a&&a.tagName==="INPUT"&&old.contains(a)){dirty.add(i);return}
+  const n=card(i);
+  old?old.replaceWith(n):document.getElementById("grid").appendChild(n);
+  summary();
+}
+document.addEventListener("focusout",()=>setTimeout(()=>{
+  const a=document.activeElement;
+  if(!a||a.tagName!=="INPUT"){dirty.forEach(i=>draw(i,true));dirty.clear()}
+},200));
+
+function summary(){
+  const s=document.getElementById("summary");
+  if(!loaded){s.textContent=sb?"Inapakia...":"";return}
+  const total=saved.reduce((a,x)=>a+x.length,0);
+  const who=PEOPLE.filter((_,i)=>done(i)>0).length;
+  s.textContent="Walioanza kujaza: "+who+" kati ya "+PEOPLE.length+" · Washiriki wote: "+total;
+}
+function refreshAll(){PEOPLE.forEach((_,i)=>draw(i,true))}
+
+async function reload(){
+  const {data,error}=await sb.from("entries").select("*").order("created_at",{ascending:true});
+  if(error){banner("Imeshindikana kupakia taarifa. Hakikisha mtandao upo.");return}
+  banner("");
+  const next=PEOPLE.map(()=>[]);
+  data.forEach(r=>{const i=r.person_id-1;if(next[i])next[i].push(r)});
+  const sig=a=>JSON.stringify(a.map(r=>[r.id,r.name,r.phone,r.course,r.block]));
+  next.forEach((a,i)=>{
+    const changed=sig(a)!==sig(saved[i]);
+    saved[i]=a;
+    if(changed||!loaded)draw(i);
+  });
+  loaded=true;summary();
+}
+
+PEOPLE.forEach((_,i)=>draw(i,true));
+
+if(!sb){
+  banner("Mfumo bado haujaunganishwa na Supabase. Weka SUPABASE_URL na SUPABASE_ANON_KEY kwenye config.js.");
+  document.getElementById("summary").textContent="";
+}else{
+  reload();
+  sb.channel("entries-live")
+    .on("postgres_changes",{event:"*",schema:"public",table:"entries"},()=>reload())
+    .subscribe();
+  setInterval(reload,60000); // njia ya akiba kama realtime itashindwa
+}
+</script>
+</body>
+</html>
