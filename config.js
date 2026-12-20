@@ -3,5 +3,5 @@
 window.APP_CONFIG = {
   SUPABASE_URL: "https://ojyxojywtpdvbhgklfgd.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_noqFcNAtoe3GeWcibbVXqA_VstjuDfH"
-    TABLE: "udoso_entries"
+  
 };
