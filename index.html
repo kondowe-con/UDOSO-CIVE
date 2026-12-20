@@ -73,6 +73,7 @@ const PEOPLE=[
 ];
 
 const cfg=window.APP_CONFIG||{};
+const TABLE=cfg.TABLE||"entries";
 const configured=cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&!/WEKA_/.test(cfg.SUPABASE_URL+cfg.SUPABASE_ANON_KEY);
 let sb=null;
 if(configured&&window.supabase){sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY)}
@@ -138,7 +139,7 @@ function slotSaved(i,e,k){
   if(editing[e.id]){
     const o=editing[e.id];
     s.append(...form(o,"Hifadhi mabadiliko",async()=>{
-      const {data,error}=await sb.from("entries").update({name:o.n.trim(),phone:o.p.trim(),course:o.c.trim(),block:o.b.trim()}).eq("id",e.id).select();
+      const {data,error}=await sb.from(TABLE).update({name:o.n.trim(),phone:o.p.trim(),course:o.c.trim(),block:o.b.trim()}).eq("id",e.id).select();
       if(error||!data||!data.length)return "Imeshindikana, jaribu tena.";
       delete editing[e.id];await reload();return "";
     },()=>{delete editing[e.id];draw(i,true)},i));
@@ -159,7 +160,7 @@ function slotSaved(i,e,k){
       t=setTimeout(()=>{del.classList.remove("ask");del.textContent="Futa"},3000);return;
     }
     clearTimeout(t);del.disabled=true;
-    const {data,error}=await sb.from("entries").delete().eq("id",e.id).select();
+    const {data,error}=await sb.from(TABLE).delete().eq("id",e.id).select();
     if(error||!data||!data.length){del.disabled=false;banner("Imeshindikana kufuta.");return}
     banner("");await reload();
   };
@@ -173,7 +174,7 @@ function slotDraft(i,d,k){
   s.appendChild(el("h4",null,"Mshiriki "+(k+1)));
   const extra=saved[i].length+drafts[i].length>1;
   s.append(...form(d,"Hifadhi",async()=>{
-    const {error}=await sb.from("entries").insert(row({pid:i+1,...d}));
+    const {error}=await sb.from(TABLE).insert(row({pid:i+1,...d}));
     if(error)return "Imeshindikana kuhifadhi, jaribu tena.";
     drafts[i]=drafts[i].filter(x=>x!==d);
     await reload();return "";
@@ -223,7 +224,7 @@ function summary(){
 function refreshAll(){PEOPLE.forEach((_,i)=>draw(i,true))}
 
 async function reload(){
-  const {data,error}=await sb.from("entries").select("*").order("created_at",{ascending:true});
+  const {data,error}=await sb.from(TABLE).select("*").order("created_at",{ascending:true});
   if(error){banner("Imeshindikana kupakia taarifa. Hakikisha mtandao upo.");return}
   banner("");
   const next=PEOPLE.map(()=>[]);
@@ -244,8 +245,8 @@ if(!sb){
   document.getElementById("summary").textContent="";
 }else{
   reload();
-  sb.channel("entries-live")
-    .on("postgres_changes",{event:"*",schema:"public",table:"entries"},()=>reload())
+  sb.channel("live-"+TABLE)
+    .on("postgres_changes",{event:"*",schema:"public",table:TABLE},()=>reload())
     .subscribe();
   setInterval(reload,60000); // njia ya akiba kama realtime itashindwa
 }
